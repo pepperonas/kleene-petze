@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
@@ -51,8 +53,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -101,6 +105,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import io.celox.notifvault.notif.IMAGE_PLACEHOLDER
 import kotlinx.coroutines.Dispatchers
@@ -204,33 +209,38 @@ fun ConversationScreen(
         }
     }
 
-    // Deleted messages: jump between them, or show only them.
-    val deleted = remember(messages) { messages.filter { it.deletionSuspected } }
+    // Deleted and edited messages: jump between them, or show only them.
+    val deletedCount = remember(messages) { messages.count { it.deletionSuspected } }
+    val editedCount = remember(messages) { messages.count { it.editSuperseded } }
+    var pickedKind by rememberSaveable(conversationKey, pkg) { mutableStateOf(FlaggedKind.ALL) }
+    // There is only something to pick while the chat has both kinds.
+    val kind = if (deletedCount > 0 && editedCount > 0) pickedKind else FlaggedKind.ALL
+    val flagged = remember(messages, kind) { FlaggedFilter.flagged(messages, kind) }
     var filterOn by rememberSaveable(conversationKey, pkg) { mutableStateOf(false) }
-    val onlyDeleted = filterOn && deleted.isNotEmpty()
-    val deletedItems = remember(deleted) { buildChatItems(deleted) }
+    val onlyFlagged = filterOn && flagged.isNotEmpty()
+    val flaggedItems = remember(flagged) { buildChatItems(flagged) }
     // Its own state, so leaving the filter returns to the exact spot in the full chat.
     val filteredState = rememberLazyListState()
-    LaunchedEffect(onlyDeleted) {
-        if (onlyDeleted) filteredState.scrollToItem(deletedItems.lastIndex)
+    LaunchedEffect(onlyFlagged, kind) {
+        if (onlyFlagged) filteredState.scrollToItem(flaggedItems.lastIndex)
     }
-    val shownItems = if (onlyDeleted) deletedItems else chatItems
-    val shownState = if (onlyDeleted) filteredState else listState
+    val shownItems = if (onlyFlagged) flaggedItems else chatItems
+    val shownState = if (onlyFlagged) filteredState else listState
 
-    // Search within this chat (or, with the filter on, within its deleted messages).
+    // Search within this chat (or, with the filter on, within what it shows).
     var searchOpen by rememberSaveable(conversationKey, pkg) { mutableStateOf(initialQuery.isNotBlank()) }
     var query by rememberSaveable(conversationKey, pkg) { mutableStateOf(initialQuery) }
     var typed by remember { mutableIntStateOf(0) }
     val activeQuery = if (searchOpen) query.trim() else ""
 
-    // What the arrows walk through: the hits while searching, otherwise the deleted messages.
-    val marks = remember(shownItems, searchOpen, activeQuery) {
+    // What the arrows walk through: the hits while searching, otherwise the deleted/edited messages.
+    val marks = remember(shownItems, searchOpen, activeQuery, kind) {
         shownItems.indices.filter { i ->
             val m = (shownItems[i] as? ChatItem.Bubble)?.msg
             when {
                 m == null -> false
                 searchOpen -> findMatches(m.text, activeQuery).isNotEmpty()
-                else -> m.deletionSuspected
+                else -> FlaggedFilter.matches(m, kind)
             }
         }
     }
@@ -257,7 +267,7 @@ fun ConversationScreen(
         searchOpen = false
         query = ""
     }
-    BackHandler(enabled = onlyDeleted || searchOpen) {
+    BackHandler(enabled = onlyFlagged || searchOpen) {
         if (searchOpen) closeSearch() else filterOn = false
     }
 
@@ -328,7 +338,7 @@ fun ConversationScreen(
             )
         },
         bottomBar = {
-            if (deleted.isNotEmpty() || searchOpen) {
+            if (flagged.isNotEmpty() || searchOpen) {
                 val cursor = remember(shownItems, cursorId) { indexOfMessage(shownItems, cursorId) }
                 val nav by remember(marks, cursor, shownState) {
                     derivedStateOf {
@@ -353,23 +363,35 @@ fun ConversationScreen(
                         searchOpen && position != null ->
                             stringResource(R.string.search_position, position, marks.size)
                         searchOpen -> pluralStringResource(R.plurals.home_search_hits, marks.size, marks.size)
-                        onlyDeleted -> stringResource(R.string.chat_tap_for_context)
-                        position != null -> stringResource(R.string.chat_deleted_position, position, marks.size)
-                        else -> pluralStringResource(R.plurals.chat_deleted_count, marks.size, marks.size)
+                        onlyFlagged -> stringResource(R.string.chat_tap_for_context)
+                        // With both kinds present the chips already name and count them.
+                        deletedCount > 0 && editedCount > 0 ->
+                            position?.let { stringResource(R.string.search_position, it, marks.size) }.orEmpty()
+                        position != null -> stringResource(
+                            if (deletedCount > 0) R.string.chat_deleted_position else R.string.chat_edited_position,
+                            position, marks.size
+                        )
+                        else -> pluralStringResource(
+                            if (deletedCount > 0) R.plurals.chat_deleted_count else R.plurals.chat_edited_count,
+                            marks.size, marks.size
+                        )
                     },
-                    showFilter = deleted.isNotEmpty(),
-                    onlyDeleted = onlyDeleted,
-                    onToggleFilter = { filterOn = !onlyDeleted },
-                    showArrows = searchOpen || !onlyDeleted,
-                    olderLabel = stringResource(if (searchOpen) R.string.search_prev else R.string.chat_prev_deleted),
-                    newerLabel = stringResource(if (searchOpen) R.string.search_next else R.string.chat_next_deleted),
+                    deletedCount = deletedCount,
+                    editedCount = editedCount,
+                    kind = kind,
+                    onPickKind = { pickedKind = if (kind == it) FlaggedKind.ALL else it },
+                    onlyFlagged = onlyFlagged,
+                    onToggleFilter = { filterOn = !onlyFlagged },
+                    showArrows = searchOpen || !onlyFlagged,
+                    olderLabel = stringResource(if (searchOpen) R.string.search_prev else R.string.chat_prev_flagged),
+                    newerLabel = stringResource(if (searchOpen) R.string.search_next else R.string.chat_next_flagged),
                     onOlder = jump(older),
                     onNewer = jump(newer)
                 )
             }
         }
     ) { pad ->
-        key(onlyDeleted) {
+        key(onlyFlagged) {
             LazyColumn(
                 state = shownState,
                 modifier = Modifier.padding(pad).fillMaxSize(),
@@ -403,7 +425,7 @@ fun ConversationScreen(
                                 query = activeQuery,
                                 highlighted = item.msg.id == highlightId,
                                 // In the filtered list a tap shows the message in its context.
-                                onShowInChat = if (onlyDeleted) {
+                                onShowInChat = if (onlyFlagged) {
                                     {
                                         filterOn = false
                                         jumpTo(item.msg.id, chatItems, listState, animate = false)
@@ -438,12 +460,15 @@ fun ConversationScreen(
     }
 }
 
-/** Bottom bar of a chat: filter for deleted messages, position, previous/next. */
+/** Bottom bar of a chat: what to step through, position, filter, previous/next. */
 @Composable
 private fun JumpBar(
     status: String,
-    showFilter: Boolean,
-    onlyDeleted: Boolean,
+    deletedCount: Int,
+    editedCount: Int,
+    kind: FlaggedKind,
+    onPickKind: (FlaggedKind) -> Unit,
+    onlyFlagged: Boolean,
     onToggleFilter: () -> Unit,
     showArrows: Boolean,
     olderLabel: String,
@@ -459,12 +484,17 @@ private fun JumpBar(
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (showFilter) FilterChip(
-                selected = onlyDeleted,
-                onClick = onToggleFilter,
-                label = { Text(stringResource(R.string.chat_only_deleted)) },
-                leadingIcon = { Icon(Icons.Outlined.Block, null, Modifier.size(18.dp)) }
-            )
+            if (deletedCount > 0 && editedCount > 0) {
+                KindChip(
+                    Icons.Outlined.Block, deletedCount, stringResource(R.string.chat_label_deleted),
+                    selected = kind == FlaggedKind.DELETED
+                ) { onPickKind(FlaggedKind.DELETED) }
+                Spacer(Modifier.width(8.dp))
+                KindChip(
+                    Icons.Outlined.Edit, editedCount, stringResource(R.string.chat_label_edited),
+                    selected = kind == FlaggedKind.EDITED
+                ) { onPickKind(FlaggedKind.EDITED) }
+            }
             Text(
                 status,
                 style = MaterialTheme.typography.labelMedium,
@@ -472,6 +502,15 @@ private fun JumpBar(
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 16.dp)
             )
+            if (deletedCount > 0 || editedCount > 0) {
+                FilledIconToggleButton(
+                    checked = onlyFlagged,
+                    onCheckedChange = { onToggleFilter() },
+                    colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color.Transparent)
+                ) {
+                    Icon(Icons.Default.FilterList, stringResource(R.string.chat_only_flagged))
+                }
+            }
             if (showArrows) {
                 IconButton(onClick = { onOlder?.invoke() }, enabled = onOlder != null) {
                     Icon(Icons.Default.KeyboardArrowUp, olderLabel)
@@ -482,6 +521,17 @@ private fun JumpBar(
             }
         }
     }
+}
+
+/** Icon + count; the wording goes to TalkBack only, both chips have to fit beside the arrows. */
+@Composable
+private fun KindChip(icon: ImageVector, count: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text("$count") },
+        leadingIcon = { Icon(icon, label, Modifier.size(18.dp)) }
+    )
 }
 
 /** Search input living in the top bar. */

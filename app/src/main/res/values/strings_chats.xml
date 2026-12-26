@@ -54,15 +54,20 @@
     <string name="search_no_hits">No results</string>
     <string name="search_prev">Older result</string>
     <string name="search_next">Newer result</string>
-    <string name="chat_only_deleted">Only deleted</string>
+    <string name="chat_only_flagged">Show only these</string>
     <string name="chat_tap_for_context">Tap to see it in the chat</string>
     <string name="chat_deleted_position">Deleted: %1$d of %2$d</string>
     <plurals name="chat_deleted_count">
         <item quantity="one">%1$d deleted</item>
         <item quantity="other">%1$d deleted</item>
     </plurals>
-    <string name="chat_prev_deleted">Previous deleted message</string>
-    <string name="chat_next_deleted">Next deleted message</string>
+    <string name="chat_edited_position">Edited: %1$d of %2$d</string>
+    <plurals name="chat_edited_count">
+        <item quantity="one">%1$d edited</item>
+        <item quantity="other">%1$d edited</item>
+    </plurals>
+    <string name="chat_prev_flagged">Previous deleted or edited message</string>
+    <string name="chat_next_flagged">Next deleted or edited message</string>
     <string name="chat_show_in_chat">Show in chat</string>
     <string name="chat_copy">Copy</string>
     <string name="chat_share">Share</string>

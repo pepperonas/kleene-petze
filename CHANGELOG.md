@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an Kleene Petze. Format nach
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.13.0] - 2026-12-26
+
+### Neu
+- **Auch zu bearbeiteten Nachrichten springen**: Die Pfeile unten im Chat laufen jetzt durch gelöschte
+  **und** bearbeitete Nachrichten. Hat ein Chat beides, wählen zwei Chips mit Anzahl (gelöscht /
+  bearbeitet) nur eine Art aus; nochmal antippen nimmt wieder beide.
+- Der Filter ist jetzt ein Trichter-Knopf neben den Pfeilen und zeigt genau die gewählte Art.
+
 ## [1.12.0] - 2026-12-26
 
 ### Neu

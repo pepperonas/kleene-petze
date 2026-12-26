@@ -29,6 +29,13 @@ class FlaggedFilterTest {
     }
 
     @Test
+    fun `in a chat, all means deleted or edited but never an ordinary message`() {
+        val chat = all + msg("plain", "Hallo", deleted = false, edited = false)
+        assertEquals(listOf("d", "e", "both"), FlaggedFilter.flagged(chat, FlaggedKind.ALL).map { it.id })
+        assertEquals(listOf("e", "both"), FlaggedFilter.flagged(chat, FlaggedKind.EDITED).map { it.id })
+    }
+
+    @Test
     fun `search covers text, sender and chat, ignoring case even for umlauts`() {
         assertEquals(listOf("d"), ids(FlaggedKind.ALL, "über"))
         assertEquals(listOf("e"), ids(FlaggedKind.ALL, " bob "))

@@ -21,7 +21,7 @@ Single Gradle module (`:app`), Kotlin + Jetpack Compose, minSdk 26 / target+comp
 ./gradlew assembleDebug        # APK → app/build/outputs/apk/debug/
 ./gradlew installDebug         # build + install to connected device/emulator
 ./gradlew lint                 # Android lint
-./gradlew testDebugUnitTest    # 250 JVM unit tests (MessageId, Grouping, Deletion, Noise, WatchdogPolicy, ImagePolicy, AttachmentSchema, ExportUtils, ExportNaming, VaultJson, VaultCsv, VaultFormat, VaultTransfer, VaultCodec, VaultBackup, BackupMerge, RetentionPolicy, Format, SearchUtils, LockPolicy, AppVersion, UpdatePolicy, ReleaseSource, AboutLinks, ScreenMotion, JumpNav, FlaggedFilter, Changelog, Localization)
+./gradlew testDebugUnitTest    # 251 JVM unit tests (MessageId, Grouping, Deletion, Noise, WatchdogPolicy, ImagePolicy, AttachmentSchema, ExportUtils, ExportNaming, VaultJson, VaultCsv, VaultFormat, VaultTransfer, VaultCodec, VaultBackup, BackupMerge, RetentionPolicy, Format, SearchUtils, LockPolicy, AppVersion, UpdatePolicy, ReleaseSource, AboutLinks, ScreenMotion, JumpNav, FlaggedFilter, Changelog, Localization)
 ./gradlew testDebugUnitTest --tests "io.celox.notifvault.notif.MessageIdTest"   # single test class
 ```
 
@@ -247,9 +247,9 @@ The whole app is one pipeline: a system notification → a stored, encrypted row
    requestRebind`), not a quiet hint — the old wording, "verbindet sich meist von selbst neu", was
    exactly the assumption that let capture die silently.
    **Jumping, filter and search in a chat (v1.12.0):** `JumpBar` (bottom) steps through `marks` — the
-   deleted messages, or the hits while the in-chat search is open; the target maths is the framework-free
+   deleted and edited messages (`FlaggedKind` chips, shown only when the chat has both), or the hits while the in-chat search is open; the target maths is the framework-free
    `JumpNav` (the cursor only counts while it is on screen, otherwise the viewport is the starting point).
-   "Only deleted" swaps in a second list with its **own** `LazyListState`, so leaving the filter returns to
+   The funnel button swaps in a second list with its **own** `LazyListState`, so leaving the filter returns to
    the old spot; tapping a filtered bubble jumps to it in the full chat. The chat route takes optional
    `?focus=<messageId>&q=<query>` (built only by `messageRoute` in `MainActivity`): search hits and
    "Aufgedeckt" entries open at that message, `q` only when the message *text* matches.

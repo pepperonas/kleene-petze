@@ -22,8 +22,8 @@ android {
         applicationId = "io.celox.notifvault"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "1.12.0"
+        versionCode = 24
+        versionName = "1.13.0"
         vectorDrawables { useSupportLibrary = true }
         // The UI ships in English (default) and German. Without this filter the Material libraries
         // would bring their own French, Spanish, … texts into an otherwise English screen.
