@@ -351,6 +351,9 @@ frameworkfreien Modulen). Abgedeckt:
 - **Übersetzungen** – Englisch und Deutsch haben dieselben Schlüssel und dieselben Platzhalter
   (`LocalizationTest`)
 - **Suche** – LIKE-Escaping und Highlight-Ranges (`SearchUtils`)
+- **Springen im Chat** – zu welcher gelöschten/bearbeiteten Nachricht oder welchem Treffer ↑ / ↓
+  führt, auch nach Scrollen von Hand (`JumpNav`)
+- **Filter gelöscht / bearbeitet** – Arten und Suche kombiniert (`FlaggedFilter`)
 - **App-Sperre** – nur dauerhaft fehlende Sperre überspringt die Abfrage (`LockPolicy`)
 - **Update-Prüfung** – Versionsvergleich, einmal pro Version melden, ohne Opt-in kein Job,
   Produktseite vor GitHub (`AppVersion`, `UpdatePolicy`, `ReleaseSource`)
@@ -414,7 +417,8 @@ service/ NotificationCaptureService – der Listener (Edit-Erkennung, Heartbeat,
          ListenerWatchdog + WatchdogJobService – Neubindung, 15-Min-Job (persistiert)
          BootReceiver – Neubindung nach Neustart und nach App-Update
          WatchdogPolicy – die Entscheidungen dazu, frameworkfrei und getestet
-ui/      Compose-Screens (Onboarding, Home, Conversation, Flagged/„Aufgedeckt", Settings)
+ui/      Compose-Screens (Onboarding, Home, Conversation, Flagged/„Aufgedeckt", Settings),
+         JumpNav + FlaggedFilter (Springen, Filtern, Suchen)
          + ViewModel (inkl. Export/Import-Zustand, Sperr-Sitzung), Components (Avatar),
          Format (Datum/Zeit, Farben, Initialen)
 ui/about AboutLinks (Website, Quelltext, Lizenz, PayPal), About-/Update-/Erscheinungsbild-Karten

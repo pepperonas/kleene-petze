@@ -32,9 +32,9 @@ Everything below is also available without JavaScript: the page's HTML carries t
 ## Features
 
 - Deleted stays readable: WhatsApp posts no notification when a message is deleted, so the copy saved on arrival survives. It is marked *deleted* in the chat.
-- Edits uncovered: When a message is edited, the earlier version stays in the archive, marked *edited*. The *Uncovered* view lists everything deleted or edited across all chats.
+- Edits uncovered: When a message is edited, the earlier version stays in the archive, marked *edited*. The *Uncovered* view lists everything deleted or edited across all chats, and inside a chat two arrows jump from one to the next.
 - Encrypted, on your phone: SQLCipher with AES-256, the key in the Android Keystore, backups disabled. An optional biometric lock also hides the app from the recent-apps preview.
-- Chats, search, pictures: Messages are sorted into chats like in the messenger, with full-text search. The preview picture a notification carries can be kept too.
+- Chats, search, pictures: Messages are sorted into chats like in the messenger, with full-text search across all chats or inside a single one. The preview picture a notification carries can be kept too.
 - Export and import: The whole archive as an encrypted file, JSON or CSV — and back. An import only adds: nothing is overwritten, the same file twice changes nothing.
 - Keeps listening: Android silently disconnects notification listeners after reboots, updates and battery savers. Kleene Petze reconnects by itself and shows its status in Settings.
 

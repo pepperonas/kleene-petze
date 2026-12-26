@@ -349,6 +349,9 @@ framework-free modules). Covered:
 - **Translations** – English and German have the same keys and the same placeholders
   (`LocalizationTest`)
 - **Search** – LIKE escaping and highlight ranges (`SearchUtils`)
+- **Jumping in a chat** – which deleted/edited message or search hit ↑ / ↓ leads to, also after
+  scrolling by hand (`JumpNav`)
+- **Deleted / edited filter** – kinds and search combined (`FlaggedFilter`)
 - **App lock** – only a permanently missing lock skips the prompt (`LockPolicy`)
 - **Update check** – version comparison, report once per version, no job without opt-in,
   product page before GitHub (`AppVersion`, `UpdatePolicy`, `ReleaseSource`)
@@ -412,7 +415,8 @@ service/ NotificationCaptureService – the listener (edit detection, heartbeat,
          ListenerWatchdog + WatchdogJobService – rebinding, 15-min job (persisted)
          BootReceiver – rebinding after reboot and after app update
          WatchdogPolicy – the decisions for it, framework-free and tested
-ui/      Compose screens (Onboarding, Home, Conversation, Flagged/"Uncovered", Settings)
+ui/      Compose screens (Onboarding, Home, Conversation, Flagged/"Uncovered", Settings),
+         JumpNav + FlaggedFilter (jumping, filtering, searching)
          + ViewModel (incl. export/import state, lock session), Components (Avatar),
          Format (date/time, colors, initials)
 ui/about AboutLinks (website, source code, license, PayPal), About/Update/Appearance cards

@@ -246,9 +246,10 @@ The whole app is one pipeline: a system notification → a stored, encrypted row
    The "listener unbound" banner is an **error with a "Neu verbinden" action** (`ListenerWatchdog.
    requestRebind`), not a quiet hint — the old wording, "verbindet sich meist von selbst neu", was
    exactly the assumption that let capture die silently.
-   **Jumping, filter and search in a chat (v1.12.0):** `JumpBar` (bottom) steps through `marks` — the
-   deleted and edited messages (`FlaggedKind` chips, shown only when the chat has both), or the hits while the in-chat search is open; the target maths is the framework-free
-   `JumpNav` (the cursor only counts while it is on screen, otherwise the viewport is the starting point).
+   **Jumping, filter and search in a chat (v1.12.0, edited messages v1.13.0):** `JumpBar` (bottom) steps
+   through `marks` — the deleted and edited messages, or the hits while the in-chat search is open. With
+   both kinds in the chat, two `FlaggedKind` chips narrow marks *and* filter to one kind (tapping again =
+   both). The target maths is the framework-free `JumpNav` (the cursor only counts while it is on screen, otherwise the viewport is the starting point).
    The funnel button swaps in a second list with its **own** `LazyListState`, so leaving the filter returns to
    the old spot; tapping a filtered bubble jumps to it in the full chat. The chat route takes optional
    `?focus=<messageId>&q=<query>` (built only by `messageRoute` in `MainActivity`): search hits and

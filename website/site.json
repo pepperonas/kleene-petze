@@ -199,11 +199,11 @@
      "fr": "Modifications dévoilées"
     },
     "p": {
-     "en": "When a message is edited, the earlier version stays in the archive, marked <em>edited</em>. The <em>Uncovered</em> view lists everything deleted or edited across all chats.",
-     "de": "Wird eine Nachricht bearbeitet, bleibt die frühere Fassung im Archiv, markiert als <em>bearbeitet</em>. Die Ansicht <em>Aufgedeckt</em> zeigt alles Gelöschte und Bearbeitete aller Chats.",
-     "es": "Si se edita un mensaje, la versión anterior queda en el archivo, marcada como <em>editada</em>. La vista <em>Aufgedeckt</em> reúne todo lo borrado o editado de todos los chats.",
-     "it": "Se un messaggio viene modificato, la versione precedente resta nell’archivio, segnata come <em>modificata</em>. La vista <em>Aufgedeckt</em> raccoglie tutto ciò che è stato cancellato o modificato.",
-     "fr": "Quand un message est modifié, la version précédente reste dans l’archive, marquée <em>modifiée</em>. La vue <em>Aufgedeckt</em> rassemble tout ce qui a été supprimé ou modifié."
+     "en": "When a message is edited, the earlier version stays in the archive, marked <em>edited</em>. The <em>Uncovered</em> view lists everything deleted or edited across all chats, and inside a chat two arrows jump from one to the next.",
+     "de": "Wird eine Nachricht bearbeitet, bleibt die frühere Fassung im Archiv, markiert als <em>bearbeitet</em>. Die Ansicht <em>Aufgedeckt</em> zeigt alles Gelöschte und Bearbeitete aller Chats, und im Chat springen zwei Pfeile von einer Stelle zur nächsten.",
+     "es": "Si se edita un mensaje, la versión anterior queda en el archivo, marcada como <em>editada</em>. La vista <em>Aufgedeckt</em> reúne todo lo borrado o editado de todos los chats, y dentro de un chat dos flechas saltan de uno al siguiente.",
+     "it": "Se un messaggio viene modificato, la versione precedente resta nell’archivio, segnata come <em>modificata</em>. La vista <em>Aufgedeckt</em> raccoglie tutto ciò che è stato cancellato o modificato, e in una chat due frecce saltano da uno all’altro.",
+     "fr": "Quand un message est modifié, la version précédente reste dans l’archive, marquée <em>modifiée</em>. La vue <em>Aufgedeckt</em> rassemble tout ce qui a été supprimé ou modifié, et dans une discussion deux flèches passent de l’un à l’autre."
     }
    },
    {
@@ -231,11 +231,11 @@
      "fr": "Discussions, recherche, images"
     },
     "p": {
-     "en": "Messages are sorted into chats like in the messenger, with full-text search. The preview picture a notification carries can be kept too.",
-     "de": "Nachrichten landen wie im Messenger in Chats, mit Volltextsuche. Das Vorschaubild einer Benachrichtigung lässt sich mitsichern.",
-     "es": "Los mensajes se ordenan en chats como en el mensajero, con búsqueda de texto completo. También puede guardarse la imagen de vista previa de la notificación.",
-     "it": "I messaggi finiscono in chat come nel messenger, con ricerca a testo pieno. Si può conservare anche l’immagine di anteprima della notifica.",
-     "fr": "Les messages sont rangés en discussions comme dans la messagerie, avec recherche plein texte. L’image d’aperçu d’une notification peut aussi être conservée."
+     "en": "Messages are sorted into chats like in the messenger, with full-text search across all chats or inside a single one. The preview picture a notification carries can be kept too.",
+     "de": "Nachrichten landen wie im Messenger in Chats, mit Volltextsuche über alle Chats oder in einem einzelnen. Das Vorschaubild einer Benachrichtigung lässt sich mitsichern.",
+     "es": "Los mensajes se ordenan en chats como en el mensajero, con búsqueda de texto completo en todos los chats o en uno solo. También puede guardarse la imagen de vista previa de la notificación.",
+     "it": "I messaggi finiscono in chat come nel messenger, con ricerca a testo pieno in tutte le chat o in una sola. Si può conservare anche l’immagine di anteprima della notifica.",
+     "fr": "Les messages sont rangés en discussions comme dans la messagerie, avec recherche plein texte dans toutes les discussions ou dans une seule. L’image d’aperçu d’une notification peut aussi être conservée."
     }
    },
    {
