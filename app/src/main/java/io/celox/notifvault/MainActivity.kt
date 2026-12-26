@@ -54,6 +54,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import io.celox.notifvault.data.CapturedMessage
 import io.celox.notifvault.data.SettingsStore
 import io.celox.notifvault.ui.ConversationScreen
 import io.celox.notifvault.ui.FlaggedScreen
@@ -64,6 +66,7 @@ import io.celox.notifvault.ui.VaultViewModel
 import io.celox.notifvault.ui.theme.NotifVaultTheme
 import io.celox.notifvault.ui.theme.ThemeMode
 import io.celox.notifvault.util.PermissionUtils
+import io.celox.notifvault.util.findMatches
 
 /**
  * Uses FragmentActivity so BiometricPrompt works.
@@ -268,25 +271,32 @@ private fun AppNav(vm: VaultViewModel) {
                 onOpenConversation = { key, pkg ->
                     nav.navigate("chat/${enc(key)}/${enc(pkg)}")
                 },
+                onOpenHit = { m, query -> nav.navigate(messageRoute(m, query)) },
                 onOpenFlagged = { nav.navigate("flagged") },
                 onOpenSettings = { nav.navigate("settings") },
                 onGrantAccess = { PermissionUtils.openNotificationAccessSettings(context) }
             )
         }
-        composable("chat/{key}/{pkg}") { entry ->
+        composable(
+            "chat/{key}/{pkg}?focus={focus}&q={q}",
+            arguments = listOf(
+                navArgument("focus") { nullable = true; defaultValue = null },
+                navArgument("q") { defaultValue = "" }
+            )
+        ) { entry ->
             ConversationScreen(
                 vm = vm,
                 conversationKey = entry.arguments?.getString("key").orEmpty(),
                 pkg = entry.arguments?.getString("pkg").orEmpty(),
+                focusId = entry.arguments?.getString("focus"),
+                initialQuery = entry.arguments?.getString("q").orEmpty(),
                 onBack = { nav.popBackStack() }
             )
         }
         composable("flagged") {
             FlaggedScreen(
                 vm = vm,
-                onOpenConversation = { key, pkg ->
-                    nav.navigate("chat/${enc(key)}/${enc(pkg)}")
-                },
+                onOpenMessage = { m, query -> nav.navigate(messageRoute(m, query)) },
                 onBack = { nav.popBackStack() }
             )
         }
@@ -294,6 +304,13 @@ private fun AppNav(vm: VaultViewModel) {
             SettingsScreen(vm = vm, onBack = { nav.popBackStack() })
         }
     }
+}
+
+// Opens a chat at one message. The query comes along only when it matches the message *text*: a hit
+// on the sender or chat name would start the in-chat search with "no results".
+private fun messageRoute(m: CapturedMessage, query: String): String {
+    val q = query.trim().takeIf { findMatches(m.text, it).isNotEmpty() }.orEmpty()
+    return "chat/${enc(m.conversationKey)}/${enc(m.packageName)}?focus=${enc(m.id)}&q=${enc(q)}"
 }
 
 // Navigation Uri-decodes route arguments itself, so encode exactly once with Uri.encode

@@ -4,6 +4,26 @@ Alle nennenswerten Änderungen an Kleene Petze. Format nach
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.12.0] - 2026-12-26
+
+### Neu
+- **Zu gelöschten Nachrichten springen**: Enthält ein Chat zurückgezogene Nachrichten, steht unten
+  eine Leiste mit ↑ / ↓ und Zähler („Gelöscht: 2 von 5“). Jeder Sprung landet mitten im Verlauf und
+  umrandet die Nachricht kurz.
+- **Nur gelöschte anzeigen**: Der Filter in derselben Leiste blendet alles andere aus. Antippen
+  zeigt die Nachricht wieder an ihrer Stelle im Chat.
+- **Suche im Chat**: Lupe in der Kopfzeile, Treffer im Text markiert, ↑ / ↓ springt von Treffer zu
+  Treffer. Zusammen mit dem Filter durchsucht sie nur die gelöschten Nachrichten.
+- **„Aufgedeckt“ mit Suche und Filter**: nach Text, Absender oder Chat suchen, nur gelöschte oder
+  nur bearbeitete Nachrichten zeigen.
+
+### Geändert
+- Ein Treffer der Suche auf der Startseite und ein Eintrag in „Aufgedeckt“ öffnen den Chat jetzt
+  direkt an dieser Nachricht statt am Ende des Verlaufs.
+
+### Behoben
+- Beim Drehen des Geräts sprang ein geöffneter Chat ans Ende; die Leseposition bleibt jetzt erhalten.
+
 ## [1.11.0] - 2026-09-27
 
 ### Neu

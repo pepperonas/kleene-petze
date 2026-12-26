@@ -54,17 +54,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.celox.notifvault.R
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.celox.notifvault.data.CapturedMessage
@@ -72,7 +67,6 @@ import io.celox.notifvault.data.ConversationSummary
 import io.celox.notifvault.service.ListenerWatchdog
 import io.celox.notifvault.service.NotificationCaptureService
 import io.celox.notifvault.ui.theme.Motion
-import io.celox.notifvault.util.findMatches
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +74,7 @@ fun HomeScreen(
     vm: VaultViewModel,
     hasAccess: Boolean,
     onOpenConversation: (String, String) -> Unit,
+    onOpenHit: (CapturedMessage, String) -> Unit,
     onOpenFlagged: () -> Unit,
     onOpenSettings: () -> Unit,
     onGrantAccess: () -> Unit
@@ -193,7 +188,7 @@ fun HomeScreen(
                 else conversations.filter { it.packageName == appFilter }
 
             when {
-                query.isNotBlank() -> SearchResults(query, results, onOpenConversation)
+                query.isNotBlank() -> SearchResults(query, results) { onOpenHit(it, query) }
                 conversations.isEmpty() -> EmptyState(total)
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     // Space separator keeps the composed key unambiguous (package names
@@ -255,7 +250,7 @@ private fun CaptureBanner(
 private fun SearchResults(
     query: String,
     results: List<CapturedMessage>,
-    onOpen: (String, String) -> Unit
+    onOpen: (CapturedMessage) -> Unit
 ) {
     if (results.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -290,7 +285,7 @@ private fun SearchResults(
                     fadeOutSpec = Motion.effects()
                 )
             ) {
-                SearchResultRow(m, query) { onOpen(m.conversationKey, m.packageName) }
+                SearchResultRow(m, query) { onOpen(m) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             }
         }
@@ -322,7 +317,7 @@ private fun SearchResultRow(m: CapturedMessage, query: String, onClick: () -> Un
             }
             val prefix = if (m.isGroup) "${m.sender}: " else ""
             Text(
-                highlight(prefix + m.text, query, MaterialTheme.colorScheme.primary),
+                highlight(prefix + m.text, query, hitStyle()),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
@@ -449,22 +444,5 @@ private fun EmptyState(total: Int) {
             )
             if (total > 0) Text(stringResource(R.string.home_empty_total, total), style = MaterialTheme.typography.labelMedium)
         }
-    }
-}
-
-/** Bold + accent-color the matched substring(s) of [query] within [text] (case-insensitive). */
-private fun highlight(text: String, query: String, color: Color): AnnotatedString {
-    val ranges = findMatches(text, query)
-    if (ranges.isEmpty()) return AnnotatedString(text)
-    return buildAnnotatedString {
-        var i = 0
-        for (r in ranges) {
-            append(text.substring(i, r.first))
-            withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) {
-                append(text.substring(r.first, r.last + 1))
-            }
-            i = r.last + 1
-        }
-        append(text.substring(i))
     }
 }

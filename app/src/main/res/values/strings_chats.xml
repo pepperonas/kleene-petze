@@ -48,6 +48,22 @@
     <string name="chat_image_cd">Image from the notification</string>
     <string name="chat_label_deleted">deleted</string>
     <string name="chat_label_edited">edited (earlier version)</string>
+    <string name="chat_search">Search this chat</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_position">%1$d of %2$d</string>
+    <string name="search_no_hits">No results</string>
+    <string name="search_prev">Older result</string>
+    <string name="search_next">Newer result</string>
+    <string name="chat_only_deleted">Only deleted</string>
+    <string name="chat_tap_for_context">Tap to see it in the chat</string>
+    <string name="chat_deleted_position">Deleted: %1$d of %2$d</string>
+    <plurals name="chat_deleted_count">
+        <item quantity="one">%1$d deleted</item>
+        <item quantity="other">%1$d deleted</item>
+    </plurals>
+    <string name="chat_prev_deleted">Previous deleted message</string>
+    <string name="chat_next_deleted">Next deleted message</string>
+    <string name="chat_show_in_chat">Show in chat</string>
     <string name="chat_copy">Copy</string>
     <string name="chat_share">Share</string>
     <string name="chat_details">Details</string>

@@ -30,6 +30,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -50,7 +60,7 @@ import io.celox.notifvault.ui.theme.Motion
 @Composable
 fun FlaggedScreen(
     vm: VaultViewModel,
-    onOpenConversation: (String, String) -> Unit,
+    onOpenMessage: (CapturedMessage, String) -> Unit,
     onBack: () -> Unit
 ) {
     val flagged by vm.flagged.collectAsStateWithLifecycle()
@@ -76,17 +86,68 @@ fun FlaggedScreen(
         if (flagged.isEmpty()) {
             EmptyFlagged(Modifier.padding(pad))
         } else {
-            LazyColumn(Modifier.padding(pad).fillMaxSize()) {
-                itemsIndexed(flagged, key = { _, it -> it.id }) { i, m ->
-                    Column(
-                        Modifier.animateItem(
-                            fadeInSpec = Motion.effects(),
-                            placementSpec = Motion.spatial(),
-                            fadeOutSpec = Motion.effects()
-                        ).springEntrance(i)
-                    ) {
-                        FlaggedRow(m) { onOpenConversation(m.conversationKey, m.packageName) }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            var kind by rememberSaveable { mutableStateOf(FlaggedKind.ALL) }
+            var query by rememberSaveable { mutableStateOf("") }
+            val shown = remember(flagged, kind, query) { FlaggedFilter.apply(flagged, kind, query) }
+            Column(Modifier.padding(pad).fillMaxSize()) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    placeholder = { Text(stringResource(R.string.home_search_placeholder)) },
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = if (query.isEmpty()) null else {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Default.Close, stringResource(R.string.search_clear))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.extraLarge
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (k in FlaggedKind.entries) {
+                        FilterChip(
+                            selected = kind == k,
+                            onClick = { kind = k },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (k) {
+                                            FlaggedKind.ALL -> R.string.home_filter_all
+                                            FlaggedKind.DELETED -> R.string.flagged_badge_deleted
+                                            FlaggedKind.EDITED -> R.string.flagged_badge_edited
+                                        }
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+                if (shown.isEmpty()) {
+                    Text(
+                        stringResource(R.string.search_no_hits),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(32.dp).align(Alignment.CenterHorizontally)
+                    )
+                }
+                LazyColumn(Modifier.fillMaxSize()) {
+                    itemsIndexed(shown, key = { _, it -> it.id }) { i, m ->
+                        Column(
+                            Modifier.animateItem(
+                                fadeInSpec = Motion.effects(),
+                                placementSpec = Motion.spatial(),
+                                fadeOutSpec = Motion.effects()
+                            ).springEntrance(i)
+                        ) {
+                            FlaggedRow(m, query) { onOpenMessage(m, query) }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        }
                     }
                 }
             }
@@ -95,7 +156,7 @@ fun FlaggedScreen(
 }
 
 @Composable
-private fun FlaggedRow(m: CapturedMessage, onClick: () -> Unit) {
+private fun FlaggedRow(m: CapturedMessage, query: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickableScale(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -119,7 +180,7 @@ private fun FlaggedRow(m: CapturedMessage, onClick: () -> Unit) {
             }
             val prefix = if (m.isGroup) "${m.sender}: " else ""
             Text(
-                prefix + m.text,
+                highlight(prefix + m.text, query, hitStyle()),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,

@@ -6,6 +6,9 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -18,23 +21,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,21 +58,32 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import io.celox.notifvault.R
 import androidx.compose.ui.text.style.TextAlign
@@ -64,10 +91,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.celox.notifvault.data.CapturedMessage
 import io.celox.notifvault.ui.theme.Motion
+import io.celox.notifvault.ui.theme.rememberReducedMotion
 import io.celox.notifvault.util.ExportNaming
+import io.celox.notifvault.util.findMatches
 import io.celox.notifvault.util.shareExport
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -100,12 +131,31 @@ private fun buildChatItems(messages: List<CapturedMessage>): List<ChatItem> {
     return out
 }
 
+/** How long a bubble stays outlined after a jump landed on it. */
+private const val HIGHLIGHT_MS = 1800L
+
+/** Bring [index] into view with some context above it, instead of glued to the top edge. */
+private suspend fun LazyListState.showItem(index: Int, animate: Boolean) {
+    val offset = -layoutInfo.viewportSize.height / 3
+    if (animate) animateScrollToItem(index, offset) else scrollToItem(index, offset)
+}
+
+private fun indexOfMessage(items: List<ChatItem>, id: String?): Int? =
+    if (id == null) null
+    else items.indexOfFirst { it is ChatItem.Bubble && it.msg.id == id }.takeIf { it >= 0 }
+
+/**
+ * @param focusId message to open at (and outline) instead of the newest one.
+ * @param initialQuery opens the in-chat search with this text (coming from a search result).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConversationScreen(
     vm: VaultViewModel,
     conversationKey: String,
     pkg: String,
+    focusId: String? = null,
+    initialQuery: String = "",
     onBack: () -> Unit
 ) {
     // remember keyed by chat so the Flow isn't rebuilt (and the collection reset) on every recomposition.
@@ -128,19 +178,99 @@ fun ConversationScreen(
 
     // Open at the newest message (chat convention), but only once the data first arrives —
     // so we don't yank the user back to the bottom while they scroll through history.
-    var initialized by remember(conversationKey, pkg) { mutableStateOf(false) }
+    // Saveable, like the list position itself: a rotation must not throw the reader back either.
+    var initialized by rememberSaveable(conversationKey, pkg) { mutableStateOf(false) }
+    // The message the last jump landed on, and the one currently outlined because of it.
+    var cursorId by rememberSaveable(conversationKey, pkg) { mutableStateOf<String?>(null) }
+    var highlightId by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(chatItems.size) {
         if (!initialized && chatItems.isNotEmpty()) {
-            listState.scrollToItem(chatItems.lastIndex)
+            val focus = focusId?.let { indexOfMessage(chatItems, it) }
+            if (focus != null) {
+                listState.showItem(focus, animate = false)
+                cursorId = focusId
+                highlightId = focusId
+            } else {
+                listState.scrollToItem(chatItems.lastIndex)
+            }
             initialized = true
         }
+    }
+    LaunchedEffect(highlightId) {
+        if (highlightId != null) {
+            delay(HIGHLIGHT_MS)
+            highlightId = null
+        }
+    }
+
+    // Deleted messages: jump between them, or show only them.
+    val deleted = remember(messages) { messages.filter { it.deletionSuspected } }
+    var filterOn by rememberSaveable(conversationKey, pkg) { mutableStateOf(false) }
+    val onlyDeleted = filterOn && deleted.isNotEmpty()
+    val deletedItems = remember(deleted) { buildChatItems(deleted) }
+    // Its own state, so leaving the filter returns to the exact spot in the full chat.
+    val filteredState = rememberLazyListState()
+    LaunchedEffect(onlyDeleted) {
+        if (onlyDeleted) filteredState.scrollToItem(deletedItems.lastIndex)
+    }
+    val shownItems = if (onlyDeleted) deletedItems else chatItems
+    val shownState = if (onlyDeleted) filteredState else listState
+
+    // Search within this chat (or, with the filter on, within its deleted messages).
+    var searchOpen by rememberSaveable(conversationKey, pkg) { mutableStateOf(initialQuery.isNotBlank()) }
+    var query by rememberSaveable(conversationKey, pkg) { mutableStateOf(initialQuery) }
+    var typed by remember { mutableIntStateOf(0) }
+    val activeQuery = if (searchOpen) query.trim() else ""
+
+    // What the arrows walk through: the hits while searching, otherwise the deleted messages.
+    val marks = remember(shownItems, searchOpen, activeQuery) {
+        shownItems.indices.filter { i ->
+            val m = (shownItems[i] as? ChatItem.Bubble)?.msg
+            when {
+                m == null -> false
+                searchOpen -> findMatches(m.text, activeQuery).isNotEmpty()
+                else -> m.deletionSuspected
+            }
+        }
+    }
+    val reducedMotion = rememberReducedMotion()
+
+    fun jumpTo(id: String, items: List<ChatItem>, state: LazyListState, animate: Boolean) {
+        val index = indexOfMessage(items, id) ?: return
+        cursorId = id
+        highlightId = id
+        scope.launch { state.showItem(index, animate && !reducedMotion) }
+    }
+
+    // While typing, show the newest hit right away. Not for a query handed in from outside:
+    // that one comes with the message to open at.
+    LaunchedEffect(typed) {
+        if (typed == 0) return@LaunchedEffect
+        delay(250)
+        marks.lastOrNull()?.let {
+            jumpTo((shownItems[it] as ChatItem.Bubble).msg.id, shownItems, shownState, animate = false)
+        }
+    }
+
+    fun closeSearch() {
+        searchOpen = false
+        query = ""
+    }
+    BackHandler(enabled = onlyDeleted || searchOpen) {
+        if (searchOpen) closeSearch() else filterOn = false
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    if (searchOpen) SearchField(
+                        query = query,
+                        onQueryChange = { query = it; typed++ },
+                        // Opened with a query: the reader came to read, keep the keyboard away.
+                        autoFocus = query.isEmpty()
+                    ) else Column {
                         Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(
                             pluralStringResource(R.plurals.chat_message_count, messages.size, messages.size),
@@ -150,11 +280,20 @@ fun ConversationScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (searchOpen) closeSearch() else onBack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.chat_back))
                     }
                 },
                 actions = {
+                    if (searchOpen) {
+                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Default.Close, stringResource(R.string.search_clear))
+                        }
+                        return@TopAppBar
+                    }
+                    IconButton(onClick = { searchOpen = true }) {
+                        Icon(Icons.Default.Search, stringResource(R.string.chat_search))
+                    }
                     IconButton(onClick = { confirmDelete = true }) {
                         Icon(Icons.Default.DeleteOutline, stringResource(R.string.chat_delete))
                     }
@@ -187,39 +326,91 @@ fun ConversationScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            if (deleted.isNotEmpty() || searchOpen) {
+                val cursor = remember(shownItems, cursorId) { indexOfMessage(shownItems, cursorId) }
+                val nav by remember(marks, cursor, shownState) {
+                    derivedStateOf {
+                        val visible = shownState.layoutInfo.visibleItemsInfo
+                        val first = visible.firstOrNull()?.index ?: 0
+                        val last = visible.lastOrNull()?.index ?: 0
+                        Triple(
+                            JumpNav.older(marks, cursor, first, last),
+                            JumpNav.newer(marks, cursor, first, last),
+                            JumpNav.position(marks, cursor, first, last)
+                        )
+                    }
+                }
+                val (older, newer, position) = nav
+                fun jump(index: Int?): (() -> Unit)? = index?.let {
+                    { jumpTo((shownItems[it] as ChatItem.Bubble).msg.id, shownItems, shownState, animate = true) }
+                }
+                JumpBar(
+                    status = when {
+                        searchOpen && activeQuery.isEmpty() -> ""
+                        searchOpen && marks.isEmpty() -> stringResource(R.string.search_no_hits)
+                        searchOpen && position != null ->
+                            stringResource(R.string.search_position, position, marks.size)
+                        searchOpen -> pluralStringResource(R.plurals.home_search_hits, marks.size, marks.size)
+                        onlyDeleted -> stringResource(R.string.chat_tap_for_context)
+                        position != null -> stringResource(R.string.chat_deleted_position, position, marks.size)
+                        else -> pluralStringResource(R.plurals.chat_deleted_count, marks.size, marks.size)
+                    },
+                    showFilter = deleted.isNotEmpty(),
+                    onlyDeleted = onlyDeleted,
+                    onToggleFilter = { filterOn = !onlyDeleted },
+                    showArrows = searchOpen || !onlyDeleted,
+                    olderLabel = stringResource(if (searchOpen) R.string.search_prev else R.string.chat_prev_deleted),
+                    newerLabel = stringResource(if (searchOpen) R.string.search_next else R.string.chat_next_deleted),
+                    onOlder = jump(older),
+                    onNewer = jump(newer)
+                )
+            }
         }
     ) { pad ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.padding(pad).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            items(
-                items = chatItems,
-                key = {
-                    when (it) {
-                        is ChatItem.DayHeader -> "h${it.key}"
-                        is ChatItem.Bubble -> it.msg.id
-                    }
-                },
-                contentType = { it::class }
-            ) { item ->
-                Box(
-                    Modifier.animateItem(
-                        fadeInSpec = Motion.effects(),
-                        placementSpec = Motion.spatial(),
-                        fadeOutSpec = Motion.effects()
-                    )
-                ) {
-                    when (item) {
-                        is ChatItem.DayHeader -> DaySeparator(item.label)
-                        is ChatItem.Bubble -> MessageBubble(
-                            item.msg,
-                            item.showSender,
-                            hasImage = item.msg.id in withImage,
-                            loadImage = vm::attachmentBytes
+        key(onlyDeleted) {
+            LazyColumn(
+                state = shownState,
+                modifier = Modifier.padding(pad).fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                items(
+                    items = shownItems,
+                    key = {
+                        when (it) {
+                            is ChatItem.DayHeader -> "h${it.key}"
+                            is ChatItem.Bubble -> it.msg.id
+                        }
+                    },
+                    contentType = { it::class }
+                ) { item ->
+                    Box(
+                        Modifier.animateItem(
+                            fadeInSpec = Motion.effects(),
+                            placementSpec = Motion.spatial(),
+                            fadeOutSpec = Motion.effects()
                         )
+                    ) {
+                        when (item) {
+                            is ChatItem.DayHeader -> DaySeparator(item.label)
+                            is ChatItem.Bubble -> MessageBubble(
+                                item.msg,
+                                item.showSender,
+                                hasImage = item.msg.id in withImage,
+                                loadImage = vm::attachmentBytes,
+                                query = activeQuery,
+                                highlighted = item.msg.id == highlightId,
+                                // In the filtered list a tap shows the message in its context.
+                                onShowInChat = if (onlyDeleted) {
+                                    {
+                                        filterOn = false
+                                        jumpTo(item.msg.id, chatItems, listState, animate = false)
+                                    }
+                                } else null
+                            )
+                        }
                     }
                 }
             }
@@ -245,6 +436,75 @@ fun ConversationScreen(
             }
         )
     }
+}
+
+/** Bottom bar of a chat: filter for deleted messages, position, previous/next. */
+@Composable
+private fun JumpBar(
+    status: String,
+    showFilter: Boolean,
+    onlyDeleted: Boolean,
+    onToggleFilter: () -> Unit,
+    showArrows: Boolean,
+    olderLabel: String,
+    newerLabel: String,
+    onOlder: (() -> Unit)?,
+    onNewer: (() -> Unit)?
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            Modifier.fillMaxWidth()
+                // Above the keyboard while searching, above the navigation bar otherwise.
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showFilter) FilterChip(
+                selected = onlyDeleted,
+                onClick = onToggleFilter,
+                label = { Text(stringResource(R.string.chat_only_deleted)) },
+                leadingIcon = { Icon(Icons.Outlined.Block, null, Modifier.size(18.dp)) }
+            )
+            Text(
+                status,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 16.dp)
+            )
+            if (showArrows) {
+                IconButton(onClick = { onOlder?.invoke() }, enabled = onOlder != null) {
+                    Icon(Icons.Default.KeyboardArrowUp, olderLabel)
+                }
+                IconButton(onClick = { onNewer?.invoke() }, enabled = onNewer != null) {
+                    Icon(Icons.Default.KeyboardArrowDown, newerLabel)
+                }
+            }
+        }
+    }
+}
+
+/** Search input living in the top bar. */
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, autoFocus: Boolean) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { if (autoFocus) focus.requestFocus() }
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        placeholder = { Text(stringResource(R.string.chat_search)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        )
+    )
 }
 
 /**
@@ -296,7 +556,10 @@ private fun MessageBubble(
     m: CapturedMessage,
     showSender: Boolean,
     hasImage: Boolean = false,
-    loadImage: suspend (String) -> ByteArray? = { null }
+    loadImage: suspend (String) -> ByteArray? = { null },
+    query: String = "",
+    highlighted: Boolean = false,
+    onShowInChat: (() -> Unit)? = null
 ) {
     val deleted = m.deletionSuspected
     val edited = m.editSuperseded
@@ -311,6 +574,12 @@ private fun MessageBubble(
         edited -> MaterialTheme.colorScheme.onTertiaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+
+    val outline by animateColorAsState(
+        if (highlighted) MaterialTheme.colorScheme.primary else Color.Transparent,
+        Motion.effects(),
+        label = "jumpHighlight"
+    )
 
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -327,10 +596,12 @@ private fun MessageBubble(
                 color = bubbleColor,
                 contentColor = onBubble,
                 shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp),
+                border = BorderStroke(2.dp, outline),
                 modifier = Modifier
                     .widthIn(max = 340.dp)
                     .combinedClickable(
-                        onClick = {},
+                        onClickLabel = onShowInChat?.let { stringResource(R.string.chat_show_in_chat) },
+                        onClick = { onShowInChat?.invoke() },
                         onLongClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuOpen = true
@@ -353,7 +624,16 @@ private fun MessageBubble(
                     // A caption is an ordinary message text; only a picture that arrived without
                     // one carries the placeholder, and repeating that under the image is noise.
                     if (!(hasImage && m.text == IMAGE_PLACEHOLDER)) {
-                        Text(m.text, style = MaterialTheme.typography.bodyLarge)
+                        // A filled marker, not just an accent color: it has to stay readable on all
+                        // three bubble colors.
+                        val hit = SpanStyle(
+                            background = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Text(
+                            remember(m.text, query, hit) { highlight(m.text, query, hit) },
+                            style = MaterialTheme.typography.bodyLarge
+                        )
                     }
 
                     Row(

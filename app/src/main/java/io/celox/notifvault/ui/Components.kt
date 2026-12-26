@@ -1,5 +1,11 @@
 package io.celox.notifvault.ui
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.material3.MaterialTheme
+import io.celox.notifvault.util.findMatches
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,4 +76,23 @@ fun Modifier.clickableScale(scaleTo: Float = 0.97f, onClick: () -> Unit): Modifi
     return this
         .springPressed(interaction, scaleTo)
         .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
+}
+
+/** How a search hit looks in a list row: bold + accent color. */
+@Composable
+internal fun hitStyle() = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+
+/** Apply [style] to the substring(s) of [text] matching [query] (case-insensitive). */
+internal fun highlight(text: String, query: String, style: SpanStyle): AnnotatedString {
+    val ranges = findMatches(text, query)
+    if (ranges.isEmpty()) return AnnotatedString(text)
+    return buildAnnotatedString {
+        var i = 0
+        for (r in ranges) {
+            append(text.substring(i, r.first))
+            withStyle(style) { append(text.substring(r.first, r.last + 1)) }
+            i = r.last + 1
+        }
+        append(text.substring(i))
+    }
 }

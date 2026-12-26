@@ -48,6 +48,22 @@
     <string name="chat_image_cd">Bild aus der Benachrichtigung</string>
     <string name="chat_label_deleted">gelöscht</string>
     <string name="chat_label_edited">bearbeitet (frühere Version)</string>
+    <string name="chat_search">Im Chat suchen</string>
+    <string name="search_clear">Suche leeren</string>
+    <string name="search_position">%1$d von %2$d</string>
+    <string name="search_no_hits">Keine Treffer</string>
+    <string name="search_prev">Älterer Treffer</string>
+    <string name="search_next">Neuerer Treffer</string>
+    <string name="chat_only_deleted">Nur gelöschte</string>
+    <string name="chat_tap_for_context">Antippen zeigt sie im Chat</string>
+    <string name="chat_deleted_position">Gelöscht: %1$d von %2$d</string>
+    <plurals name="chat_deleted_count">
+        <item quantity="one">%1$d gelöscht</item>
+        <item quantity="other">%1$d gelöscht</item>
+    </plurals>
+    <string name="chat_prev_deleted">Vorherige gelöschte Nachricht</string>
+    <string name="chat_next_deleted">Nächste gelöschte Nachricht</string>
+    <string name="chat_show_in_chat">Im Chat zeigen</string>
     <string name="chat_copy">Kopieren</string>
     <string name="chat_share">Teilen</string>
     <string name="chat_details">Details</string>
