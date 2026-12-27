@@ -10,7 +10,7 @@
  "tagline": "Petzt alles. Vergisst nie.",
  "license": "MIT",
  "year": 2026,
- "asset_version": 2,
+ "asset_version": 3,
  "theme_source": "app/src/main/java/io/celox/notifvault/ui/theme/Color.kt — the app's dark scheme (teal on the ink night sky of the artwork, amber accent)",
  "theme": {
   "bg": "#0D1528",
