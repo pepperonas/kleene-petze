@@ -93,7 +93,7 @@ the moment it arrives.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/en-overview.webp" alt="Chat list with deleted and edited badges, a chat with a deleted message highlighted in red, the Uncovered view, and search results" width="100%">
+  <img src="docs/screenshots/en-overview.webp" alt="Chat list with deleted and edited badges, a chat with deleted and edited messages and the bar that jumps between them, search inside the chat, and the Uncovered view with its filters" width="100%">
 </p>
 <p align="center">
   <img src="docs/screenshots/en-settings.webp" alt="Welcome screen with the parrot, Settings with status and self-healing, appearance and export, and the About card with the PayPal button" width="100%">
@@ -433,7 +433,7 @@ util/    PermissionUtils, ExportNaming, SearchUtils, ShareExport (sharing per ch
          ExportUtils  – the same formats in memory, for the per-chat export
 schemas/ Room schema JSON (reference for hand-written migrations, guarded by a test)
 res/     values/ English (default), values-de/ German; xml/locales_config.xml (per-app language)
-docs/    banner + screenshots (mockups in English and German)
+docs/    banner + screenshots in English and German (made with scripts/screenshots.py)
 scripts/ update-badges.py (README badges + repo stats), release-notes.sh (CHANGELOG → release)
 src/test JUnit unit tests — one class per seam above, plus Manifest, Localization,
          ReadmeBadges, Changelog and ShareExportCleanup

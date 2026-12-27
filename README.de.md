@@ -93,7 +93,7 @@ verschlüsselte Datenbank geschrieben wird, sobald sie ankommt.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/de-overview.webp" alt="Chatliste mit Markierungen für gelöscht und bearbeitet, ein Chat mit rot markierter gelöschter Nachricht, die Ansicht Aufgedeckt und Suchtreffer" width="100%">
+  <img src="docs/screenshots/de-overview.webp" alt="Chatliste mit Markierungen für gelöscht und bearbeitet, ein Chat mit gelöschten und bearbeiteten Nachrichten und der Leiste zum Springen, die Suche im Chat und die Ansicht Aufgedeckt mit Filtern" width="100%">
 </p>
 <p align="center">
   <img src="docs/screenshots/de-settings.webp" alt="Willkommensbildschirm mit dem Papagei, Einstellungen mit Status und Selbstheilung, Erscheinungsbild und Export sowie die Über-Karte mit dem PayPal-Knopf" width="100%">
@@ -435,7 +435,7 @@ util/    PermissionUtils, ExportNaming, SearchUtils, ShareExport (Teilen pro Cha
          ExportUtils  – dieselben Formate im Speicher, für den Export pro Chat
 schemas/ Room-Schema-JSON (Referenz für handgeschriebene Migrationen, per Test abgesichert)
 res/     values/ Englisch (Grundsprache), values-de/ Deutsch; xml/locales_config.xml (App-Sprache)
-docs/    Banner + Screenshots (Mockups auf Englisch und Deutsch)
+docs/    Banner + Screenshots (erzeugt mit scripts/screenshots.py)
 scripts/ update-badges.py (README-Badges + Repo-Zahlen), release-notes.sh (CHANGELOG → Release)
 src/test JUnit-Unit-Tests — eine Klasse je Baustein oben, dazu Manifest, Localization,
          ReadmeBadges, Changelog und ShareExportCleanup

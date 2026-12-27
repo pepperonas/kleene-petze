@@ -279,11 +279,11 @@
    "fr": "Material 3 Expressive, avec un perroquet qui n’oublie rien"
   },
   "s.alt": {
-   "en": "Four screens with invented chats: the welcome screen with the parrot, the chat list, a chat with a deleted message highlighted in red, and the Uncovered view",
-   "de": "Vier Bildschirme mit erfundenen Chats: der Willkommensbildschirm mit dem Papagei, die Chatliste, ein Chat mit einer rot markierten gelöschten Nachricht und die Ansicht Uncovered",
-   "es": "Cuatro pantallas con chats inventados: la bienvenida con el loro, la lista de chats, un chat con un mensaje borrado resaltado en rojo y la vista Uncovered",
-   "it": "Quattro schermate con chat inventate: il benvenuto con il pappagallo, l’elenco delle chat, una chat con un messaggio cancellato evidenziato in rosso e la vista Uncovered",
-   "fr": "Quatre écrans avec des discussions inventées : l’accueil avec le perroquet, la liste des discussions, une discussion avec un message supprimé surligné en rouge et la vue Uncovered"
+   "en": "Four screens with invented chats: the welcome screen with the parrot, the chat list, a chat with deleted and edited messages and the bar that jumps between them, and the Uncovered view",
+   "de": "Vier Bildschirme mit erfundenen Chats: der Willkommensbildschirm mit dem Papagei, die Chatliste, ein Chat mit gelöschten und bearbeiteten Nachrichten samt Leiste zum Springen und die Ansicht Uncovered",
+   "es": "Cuatro pantallas con chats inventados: la bienvenida con el loro, la lista de chats, un chat con mensajes borrados y editados y la barra para saltar entre ellos, y la vista Uncovered",
+   "it": "Quattro schermate con chat inventate: il benvenuto con il pappagallo, l’elenco delle chat, una chat con messaggi cancellati e modificati e la barra per saltare dall’uno all’altro, e la vista Uncovered",
+   "fr": "Quatre écrans avec des discussions inventées : l’accueil avec le perroquet, la liste des discussions, une discussion avec des messages supprimés et modifiés et la barre pour passer de l’un à l’autre, et la vue Uncovered"
   },
   "install": [
    {

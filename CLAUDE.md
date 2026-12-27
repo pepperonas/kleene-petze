@@ -350,5 +350,8 @@ and `NoiseCleanup.runOnce`.
   `FormatWords.of(locale)` with the same de-else-en rule), framework-free and tested in both languages.
   The noise/deletion marker lists in `notif/` are *detection* data in many languages, not UI — leave them.
   READMEs: `README.md` English, `README.de.md` German — keep both in step.
+- **Screenshots** come from `scripts/screenshots.py`: `demo en|de` writes an importable archive of invented
+  chats, `strip` frames four 1080×2400 emulator captures (dark mode, SystemUI demo clock 10:15). Never use a
+  real archive. Use the release APK — the debug build is painfully slow on a loaded Mac.
 - Release builds currently have `isMinifyEnabled = false`; if enabling R8, SQLCipher/Room may need
   `proguard-rules.pro` keep rules.
