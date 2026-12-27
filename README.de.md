@@ -301,7 +301,7 @@ Das Archiv muss also nie als Ganzes in den Arbeitsspeicher passen.
 | **Bearbeitete Nachrichten aufdecken** (frühere Version bleibt sichtbar, ✏️-Markierung) | ⚠️ gleiche Bedingung: die Bearbeitung muss eine Benachrichtigung auslösen, solange der Chat ungelesen ist |
 | **Bilder mit Kommentar** – Kommentar immer, Bildvorschau optional | ✅ der Kommentar ist der Nachrichtentext; das Bild wird als **Vorschau aus der Benachrichtigung** gesichert (JPEG, verschlüsselt in der DB) |
 | **Original-Mediendateien** (volle Auflösung, Sprach-/Videonachrichten) | ❌ technisch nicht möglich – die Originaldatei steckt nicht in der Notification, Scoped Storage sperrt WhatsApps Medienordner |
-| Bereits gelesene Nachrichten, die später gelöscht werden | ❌ erzeugen keine Benachrichtigung → Löschung nicht erkennbar |
+| Nachrichten, die gelöscht werden, nachdem du sie gelesen oder die Benachrichtigung weggewischt hast | ⚠️ das Original bleibt im Archiv, aber in der Regel ohne Gelöscht-Markierung: WhatsApp schickt keine Benachrichtigung, die Löschung ist nicht erkennbar |
 | Stummgeschaltete Chats | ❌ erzeugen oft keine Benachrichtigung |
 | Nachrichten empfangen, während der Chat offen ist | ❌ keine Benachrichtigung |
 

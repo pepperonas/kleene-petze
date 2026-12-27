@@ -299,7 +299,7 @@ So the archive never has to fit into memory as a whole.
 | **Uncover edited messages** (earlier version stays visible, ✏️ marker) | ⚠️ same condition: the edit has to trigger a notification while the chat is unread |
 | **Pictures with captions** – caption always, picture preview optional | ✅ the caption is the message text; the picture is saved as a **preview from the notification** (JPEG, encrypted in the DB) |
 | **Original media files** (full resolution, voice/video messages) | ❌ technically impossible – the original file isn't in the notification, and Scoped Storage locks WhatsApp's media folder |
-| Messages already read that are deleted later | ❌ produce no notification → deletion not detectable |
+| Messages deleted after you read them or swiped the notification away | ⚠️ the original stays in the archive, but usually without the deleted marker: WhatsApp sends no notification, so the deletion is not detectable |
 | Muted chats | ❌ often produce no notification |
 | Messages received while the chat is open | ❌ no notification |
 
